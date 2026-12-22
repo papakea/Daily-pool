@@ -10,7 +10,14 @@
 body{margin:0;background:#101010;color:#fff;font-family:Arial,sans-serif}
 header{background:#080808;padding:18px;border-bottom:2px solid #d6a63a;display:flex;justify-content:space-between;align-items:center;position:relative;z-index:5}
 .logo{color:#e6bd5b;font-size:24px;font-weight:bold}
+.header-actions{display:flex;align-items:center;gap:10px}
 .menu-toggle{background:#d6a63a;color:#111;border:0;padding:10px 14px;border-radius:7px;font-weight:bold;cursor:pointer}
+.wallet-control{position:relative}
+.wallet-summary{background:#202020;color:#e6bd5b;border:1px solid #d6a63a;padding:10px 12px;border-radius:7px;font-weight:bold;cursor:pointer}
+.wallet-actions{position:absolute;top:calc(100% + 8px);right:0;min-width:145px;padding:8px;background:#080808;border:1px solid #d6a63a;border-radius:8px;box-shadow:0 8px 18px #0008;z-index:6}
+.wallet-actions[hidden]{display:none}
+.wallet-actions a{display:block;color:white;text-decoration:none;padding:10px 12px;border-radius:5px}
+.wallet-actions a:hover,.wallet-actions a:focus{background:#211c13;color:#e6bd5b}
 nav{position:absolute;top:100%;right:18px;min-width:190px;padding:8px;background:#080808;border:1px solid #d6a63a;border-radius:0 0 9px 9px;box-shadow:0 8px 18px #0008}
 nav[hidden]{display:none}
 nav a{display:block;color:white;text-decoration:none;padding:10px 12px;font-size:14px;border-radius:5px}
@@ -46,7 +53,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .small{font-size:12px;color:#999}
 .gold{color:#e6bd5b}
 footer{text-align:center;padding:30px;color:#888;font-size:12px}
-@media(max-width:480px){.cards{grid-template-columns:repeat(5,1fr)}.logo{font-size:19px}}
+@media(max-width:480px){header{padding:14px}.cards{grid-template-columns:repeat(5,1fr)}.logo{font-size:19px}.header-actions{gap:6px}.wallet-summary{padding:9px 10px}.menu-toggle{padding:10px}}
 @media(max-width:600px){.registration-form{grid-template-columns:1fr}.registration-form button{width:100%}}
 @media(max-width:480px){.share-link{align-items:stretch;flex-direction:column}.share-link button{width:100%}}
 </style>
@@ -54,7 +61,18 @@ footer{text-align:center;padding:30px;color:#888;font-size:12px}
 <body>
 <header>
  <div class="logo">♛ DAILY POOL</div>
- <button class="menu-toggle" id="menuToggle" type="button" aria-expanded="false" aria-controls="siteMenu">☰ Menu</button>
+ <div class="header-actions">
+  <div class="wallet-control" id="headerWallet" hidden>
+   <button class="wallet-summary" id="walletSummary" type="button" aria-expanded="false" aria-controls="walletActions" aria-label="Demo wallet balance and actions">
+    <span id="headerWalletAmount">R0.00</span> ▾
+   </button>
+   <div class="wallet-actions" id="walletActions" hidden>
+    <a href="#deposit">Deposit</a>
+    <a href="#withdraw">Withdraw</a>
+   </div>
+  </div>
+  <button class="menu-toggle" id="menuToggle" type="button" aria-expanded="false" aria-controls="siteMenu">☰ Menu</button>
+ </div>
  <nav id="siteMenu" aria-label="Main menu" hidden>
   <a href="#home">Home</a>
   <a href="#deposit">Deposit</a>
@@ -199,9 +217,17 @@ document.getElementById("copyAffiliateLink").onclick=async()=>{
 };
 const menuToggle=document.getElementById("menuToggle");
 const siteMenu=document.getElementById("siteMenu");
+const headerWallet=document.getElementById("headerWallet");
+const walletSummary=document.getElementById("walletSummary");
+const headerWalletAmount=document.getElementById("headerWalletAmount");
+const walletActions=document.getElementById("walletActions");
 function closeMenu(){
  siteMenu.hidden=true;
  menuToggle.setAttribute("aria-expanded","false");
+}
+function closeWalletActions(){
+ walletActions.hidden=true;
+ walletSummary.setAttribute("aria-expanded","false");
 }
 menuToggle.onclick=()=>{
  const isOpen=menuToggle.getAttribute("aria-expanded")==="true";
@@ -211,8 +237,22 @@ menuToggle.onclick=()=>{
 siteMenu.onclick=(event)=>{
  if(event.target.closest("a")) closeMenu();
 };
+walletSummary.onclick=()=>{
+ const isOpen=walletSummary.getAttribute("aria-expanded")==="true";
+ walletActions.hidden=isOpen;
+ walletSummary.setAttribute("aria-expanded",String(!isOpen));
+};
+walletActions.onclick=(event)=>{
+ if(event.target.closest("a")) closeWalletActions();
+};
+document.addEventListener("click",(event)=>{
+ if(!headerWallet.contains(event.target)) closeWalletActions();
+});
 document.addEventListener("keydown",(event)=>{
- if(event.key==="Escape") closeMenu();
+ if(event.key==="Escape"){
+  closeMenu();
+  closeWalletActions();
+ }
 });
 let purchases=[];
 try{
@@ -327,6 +367,8 @@ const walletBalance=document.getElementById("walletBalance");
 function updateWalletBalance(){
  const balance=Number(localStorage.getItem("dailyPoolDemoBalance")||"0");
  walletBalance.textContent=`R${(Number.isFinite(balance)?balance:0).toFixed(2)}`;
+ headerWalletAmount.textContent=walletBalance.textContent;
+ headerWallet.hidden=!localStorage.getItem("dailyPoolDemoRegistration");
 }
 try{
  const registration=JSON.parse(localStorage.getItem("dailyPoolDemoRegistration")||"null");
