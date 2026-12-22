@@ -39,6 +39,8 @@ p{color:#ccc;line-height:1.5}
 .payment-methods{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
 .payment-method{padding:8px 12px;border:1px solid #555;border-radius:20px;background:#303030;color:#ddd;font-size:13px}
 .deposit-notice{padding:12px;border-left:3px solid #d6a63a;background:#181818}
+.share-link{display:flex;gap:10px;align-items:center;max-width:620px}
+.share-link input{flex:1;min-width:0;padding:12px;border:1px solid #555;border-radius:7px;background:#111;color:#fff}
 button.action{background:#d6a63a;color:#111;border:0;padding:13px 18px;border-radius:8px;font-weight:bold;cursor:pointer}
 button:disabled{opacity:.4;cursor:not-allowed}
 .small{font-size:12px;color:#999}
@@ -46,6 +48,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 footer{text-align:center;padding:30px;color:#888;font-size:12px}
 @media(max-width:480px){.cards{grid-template-columns:repeat(5,1fr)}.logo{font-size:19px}}
 @media(max-width:600px){.registration-form{grid-template-columns:1fr}.registration-form button{width:100%}}
+@media(max-width:480px){.share-link{align-items:stretch;flex-direction:column}.share-link button{width:100%}}
 </style>
 </head>
 <body>
@@ -102,6 +105,12 @@ footer{text-align:center;padding:30px;color:#888;font-size:12px}
   <h2>Affiliate program</h2>
   <p>Planned reward: earn <strong class="gold">10%</strong> of a referred player's first deposit after they register and play.</p>
   <p>Minimum affiliate withdrawal: <strong class="gold">R100</strong>.</p>
+  <label for="affiliateShareLink">Website link to share</label>
+  <div class="share-link">
+   <input id="affiliateShareLink" type="url" value="https://papakea.github.io/Daily-pool/" readonly>
+   <button class="action" id="copyAffiliateLink" type="button">Copy link</button>
+  </div>
+  <p class="small" id="affiliateCopyStatus" role="status">This shares the website only; referral tracking is not active.</p>
   <p class="deposit-notice">Affiliate tracking, deposits, commissions, and payouts are not active on this demo site.</p>
  </section>
 
@@ -184,6 +193,18 @@ const purchaseForm=document.getElementById("purchaseForm");
 const seedDemoPlayersButton=document.getElementById("seedDemoPlayers");
 const demoPlayersStatus=document.getElementById("demoPlayersStatus");
 const DEMO_POOL_PER_CARD=2;
+const affiliateShareLink=document.getElementById("affiliateShareLink");
+const affiliateCopyStatus=document.getElementById("affiliateCopyStatus");
+document.getElementById("copyAffiliateLink").onclick=async()=>{
+ try{
+  await navigator.clipboard.writeText(affiliateShareLink.value);
+  affiliateCopyStatus.textContent="Website link copied.";
+ }catch(error){
+  affiliateShareLink.focus();
+  affiliateShareLink.select();
+  affiliateCopyStatus.textContent="Could not copy automatically. The link is selected; copy it manually.";
+ }
+};
 const menuToggle=document.getElementById("menuToggle");
 const siteMenu=document.getElementById("siteMenu");
 function closeMenu(){
