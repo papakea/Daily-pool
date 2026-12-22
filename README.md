@@ -130,7 +130,8 @@ footer{text-align:center;padding:30px;color:#888;font-size:12px}
  </section>
  <section class="panel" id="draw">
   <h2>Daily draw</h2>
-  <p>The draw randomly selects one from every purchased card.</p>
+  <p>At 12:00 PM SAST, one purchased card is selected at random to win the full pool.</p>
+  <p class="small">Use this button to manually simulate a demo draw. The scheduled draw does not run automatically on this site.</p>
   <button class="action" id="runDraw">Run demo draw</button>
   <p class="winner-status" id="winnerStatus"></p>
  </section>
@@ -246,7 +247,8 @@ document.getElementById("runDraw").onclick=()=>{
  }
  const winningCard=sold[Math.floor(Math.random()*sold.length)];
  const winner=purchases.find(purchase=>purchase.cards.includes(winningCard));
- document.getElementById("winnerStatus").textContent=`Winning card: ${cardLabel(winningCard)} — Winner: ${winner.name}`;
+ const prizeAmount=sold.length*DEMO_POOL_PER_CARD;
+ document.getElementById("winnerStatus").textContent=`Winning card: ${cardLabel(winningCard)} — Winner: ${winner.name} — Demo pool prize: R${prizeAmount.toFixed(2)}`;
 };
 displayPurchases();
 updateWalletBalance();
