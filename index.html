@@ -133,6 +133,10 @@ footer{text-align:center;padding:30px;color:#888;font-size:12px}
   <h2>Daily draw</h2>
   <p>At 12:00 PM SAST, one purchased card is selected at random to win the full pool.</p>
   <p class="small">Use this button to manually simulate a demo draw. The scheduled draw does not run automatically on this site.</p>
+  <button class="action" id="seedDemoPlayers" type="button">Add 20 demo players</button>
+  <p class="small" id="demoPlayersStatus">Each test player gets a random 1–5 cards.</p>
+  <h3>Chance by player</h3>
+  <ul id="oddsList"><li>No players have entered yet.</li></ul>
   <button class="action" id="runDraw">Run demo draw</button>
   <p class="winner-status" id="winnerStatus"></p>
  </section>
@@ -152,8 +156,11 @@ const owned=document.getElementById("owned");
 const availableCards=document.getElementById("availableCards");
 const poolAmount=document.getElementById("poolAmount");
 const playerCount=document.getElementById("playerCount");
+const oddsList=document.getElementById("oddsList");
 const purchaseStatus=document.getElementById("purchaseStatus");
 const purchaseForm=document.getElementById("purchaseForm");
+const seedDemoPlayersButton=document.getElementById("seedDemoPlayers");
+const demoPlayersStatus=document.getElementById("demoPlayersStatus");
 const DEMO_POOL_PER_CARD=2;
 let purchases=[];
 try{
@@ -162,12 +169,35 @@ try{
 }catch(e){purchases=[]}
 function cardLabel(n){return String(n).padStart(7,"0")}
 function getSoldNumbers(){return purchases.flatMap(purchase=>purchase.cards)}
+function renderOdds(totalCards){
+ const players=new Map();
+ for(const purchase of purchases){
+  const email=purchase.email.trim().toLowerCase();
+  const player=players.get(email)||{name:purchase.name,email,cards:0};
+  player.cards+=purchase.cards.length;
+  players.set(email,player);
+ }
+ oddsList.replaceChildren();
+ if(!totalCards){
+  const item=document.createElement("li");
+  item.textContent="No players have entered yet.";
+  oddsList.appendChild(item);
+  return;
+ }
+ for(const player of players.values()){
+  const item=document.createElement("li");
+  const chance=player.cards/totalCards*100;
+  item.textContent=`${player.name}: ${player.cards} card${player.cards===1?"":"s"} — ${chance.toFixed(2)}% chance`;
+  oddsList.appendChild(item);
+ }
+}
 function displayPurchases(){
  const sold=getSoldNumbers();
  availableCards.textContent=(TOTAL_CARDS-sold.length).toLocaleString();
  poolAmount.textContent=`R${(sold.length*DEMO_POOL_PER_CARD).toFixed(2)}`;
  playerCount.textContent=new Set(purchases.map(purchase=>purchase.email.trim().toLowerCase())).size;
  owned.textContent=sold.length?sold.map(cardLabel).join(" • "):"No cards saved yet.";
+ renderOdds(sold.length);
 }
 purchaseForm.onsubmit=(event)=>{
  event.preventDefault();
@@ -201,9 +231,43 @@ document.getElementById("clear").onclick=()=>{
  if(confirm("Clear your demo cards and purchases?")){
   purchases=[];
   localStorage.removeItem("dailyPoolDemoPurchases");
+  localStorage.removeItem("dailyPoolDemoPlayersSeeded");
+  seedDemoPlayersButton.disabled=false;
+  demoPlayersStatus.textContent="Each test player gets a random 1–5 cards.";
   displayPurchases();
   document.getElementById("winnerStatus").textContent="";
  }
+};
+seedDemoPlayersButton.onclick=()=>{
+ if(localStorage.getItem("dailyPoolDemoPlayersSeeded")==="true"){
+  demoPlayersStatus.textContent="The 20 demo players are already loaded. Clear demo cards to reset them.";
+  return;
+ }
+ let nextNumber=1;
+ const sold=getSoldNumbers();
+ if(sold.length) nextNumber=Math.max(...sold)+1;
+ const added=[];
+ for(let playerNumber=1;playerNumber<=20;playerNumber++){
+  const quantity=Math.floor(Math.random()*5)+1;
+  if(nextNumber+quantity-1>TOTAL_CARDS){
+   demoPlayersStatus.textContent="Not enough cards remain to add the test players.";
+   return;
+  }
+  const cards=Array.from({length:quantity},(_,index)=>nextNumber+index);
+  added.push({
+   name:`Demo Player ${String(playerNumber).padStart(2,"0")}`,
+   email:`demo.player.${String(playerNumber).padStart(2,"0")}@example.test`,
+   cards,
+   time:new Date().toISOString()
+  });
+  nextNumber+=quantity;
+ }
+ purchases.push(...added);
+ localStorage.setItem("dailyPoolDemoPurchases",JSON.stringify(purchases));
+ localStorage.setItem("dailyPoolDemoPlayersSeeded","true");
+ seedDemoPlayersButton.disabled=true;
+ demoPlayersStatus.textContent="20 fictional demo players added with random card counts.";
+ displayPurchases();
 };
 const registrationForm=document.getElementById("registrationForm");
 const registrationStatus=document.getElementById("registrationStatus");
@@ -250,6 +314,10 @@ document.getElementById("runDraw").onclick=()=>{
 };
 displayPurchases();
 updateWalletBalance();
+if(localStorage.getItem("dailyPoolDemoPlayersSeeded")==="true"){
+ seedDemoPlayersButton.disabled=true;
+ demoPlayersStatus.textContent="20 demo players are loaded. Clear demo cards to reset them.";
+}
 </script>
 </body>
 </html>
