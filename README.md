@@ -17,15 +17,28 @@ h1{color:#f0c765}
 h2{color:#e6bd5b}
 p{color:#ccc;line-height:1.5}
 .panel{background:#202020;border:1px solid #393939;padding:20px;border-radius:13px;margin-top:22px}
-.cards{display:grid;grid-template-columns:repeat(5,1fr);gap:9px;margin-top:18px}
-.card{background:#303030;border:1px solid #555;color:white;padding:15px 3px;border-radius:8px;font-weight:bold;cursor:pointer}
+.cards{display:grid;grid-template-columns:repeat(10,minmax(0,1fr));gap:9px;margin-top:18px}
+.card{background:#303030;border:1px solid #555;color:white;padding:15px 2px;border-radius:8px;font-weight:bold;cursor:pointer;font-size:12px}
 .card.selected{background:#d6a63a;color:#111;border-color:#f5d47b}
+.pager{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:18px;flex-wrap:wrap}
+.pager input{width:90px;padding:9px;border:1px solid #555;border-radius:6px;background:#111;color:#fff}
+.registration-form{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end}
+.field{display:flex;flex-direction:column;gap:6px}
+.field label{color:#ddd;font-size:13px}
+.field input{padding:12px;border:1px solid #555;border-radius:7px;background:#111;color:#fff;width:100%}
+.registration-status{margin:12px 0 0;color:#d6a63a}
+.purchase-form{display:flex;gap:10px;align-items:end;flex-wrap:wrap}
+.purchase-form .field{width:180px}
+.pool-stat{display:flex;gap:20px;flex-wrap:wrap}
+.pool-stat strong{color:#e6bd5b}
+.winner-status{font-size:18px;color:#e6bd5b}
 button.action{background:#d6a63a;color:#111;border:0;padding:13px 18px;border-radius:8px;font-weight:bold;cursor:pointer}
 button:disabled{opacity:.4;cursor:not-allowed}
 .small{font-size:12px;color:#999}
 .gold{color:#e6bd5b}
 footer{text-align:center;padding:30px;color:#888;font-size:12px}
-@media(max-width:480px){.cards{grid-template-columns:repeat(4,1fr)}nav a{margin-left:7px;font-size:11px}.logo{font-size:19px}}
+@media(max-width:480px){.cards{grid-template-columns:repeat(5,1fr)}nav a{margin-left:7px;font-size:11px}.logo{font-size:19px}}
+@media(max-width:600px){.registration-form{grid-template-columns:1fr}.registration-form button{width:100%}}
 </style>
 </head>
 <body>
@@ -51,12 +64,35 @@ footer{text-align:center;padding:30px;color:#888;font-size:12px}
 
  <section class="panel" id="cards">
   <h2>Choose your virtual cards</h2>
-  <p>Select as many demonstration cards as you like.</p>
-  <div class="cards" id="cardGrid"></div>
-  <hr style="border-color:#444;margin:22px 0">
-  <p>Selected cards: <strong id="count" class="gold">0</strong></p>
-  <button class="action" id="save" disabled>Save demo selections</button>
-  <p class="small">Selections are stored only in this browser. They are not purchases or entries into a real draw.</p>
+  <p>Cards are assigned in sequence to registered buyers.</p>
+  <div class="pool-stat">
+   <p>Pool size: <strong>1,000,000</strong></p>
+   <p>Available cards: <strong id="availableCards">1,000,000</strong></p>
+  </div>
+  <form class="purchase-form" id="purchaseForm">
+   <div class="field">
+    <label for="cardQuantity">Number of demo cards</label>
+    <input id="cardQuantity" type="number" min="1" max="100" value="1" required>
+   </div>
+   <button class="action" type="submit">Buy demo cards</button>
+  </form>
+  <p class="small" id="purchaseStatus"></p>
+ </section>
+
+ <section class="panel" id="register">
+  <h2>Register for the demo</h2>
+  <form class="registration-form" id="registrationForm">
+   <div class="field">
+    <label for="registerName">Name</label>
+    <input id="registerName" name="name" autocomplete="name" required>
+   </div>
+   <div class="field">
+    <label for="registerEmail">Email</label>
+    <input id="registerEmail" name="email" type="email" autocomplete="email" required>
+   </div>
+   <button class="action" type="submit">Register</button>
+  </form>
+  <p class="registration-status" id="registrationStatus"></p>
  </section>
 
  <section class="panel" id="mycards">
@@ -64,6 +100,12 @@ footer{text-align:center;padding:30px;color:#888;font-size:12px}
   <div id="owned">No cards saved yet.</div>
   <br>
   <button class="action" id="clear">Clear my demo cards</button>
+ </section>
+ <section class="panel" id="draw">
+  <h2>Daily draw</h2>
+  <p>The draw randomly selects one from every purchased card.</p>
+  <button class="action" id="runDraw">Run demo draw</button>
+  <p class="winner-status" id="winnerStatus"></p>
  </section>
 
  <section class="panel">
@@ -79,61 +121,89 @@ footer{text-align:center;padding:30px;color:#888;font-size:12px}
 </footer>
 
 <script>
-const grid=document.getElementById("cardGrid");
-const count=document.getElementById("count");
-const save=document.getElementById("save");
+const TOTAL_CARDS=1000000;
 const owned=document.getElementById("owned");
-const selected=new Set();
-
-let saved=[];
-try {
- saved=JSON.parse(localStorage.getItem("dailyPoolDemoCards")||"[]");
- if(!Array.isArray(saved)) saved=[];
-} catch(e) { saved=[]; }
-
-function displaySaved(){
- owned.textContent=saved.length
- ? saved.map(n=>String(n).padStart(3,"0")).join(" • ")
- : "No cards saved yet.";
+const availableCards=document.getElementById("availableCards");
+const purchaseStatus=document.getElementById("purchaseStatus");
+const purchaseForm=document.getElementById("purchaseForm");
+let purchases=[];
+try{
+ purchases=JSON.parse(localStorage.getItem("dailyPoolDemoPurchases")||"[]");
+ if(!Array.isArray(purchases)) purchases=[];
+}catch(e){purchases=[]}
+function cardLabel(n){return String(n).padStart(7,"0")}
+function getSoldNumbers(){return purchases.flatMap(purchase=>purchase.cards)}
+function displayPurchases(){
+ const sold=getSoldNumbers();
+ availableCards.textContent=(TOTAL_CARDS-sold.length).toLocaleString();
+ owned.textContent=sold.length?sold.map(cardLabel).join(" • "):"No cards saved yet.";
 }
-function update(){
- count.textContent=selected.size;
- save.disabled=selected.size===0;
-}
-for(let n=1;n<=100;n++){
- const b=document.createElement("button");
- b.className="card";
- b.textContent=String(n).padStart(3,"0");
- b.onclick=()=>{
-  if(selected.has(n)){
-   selected.delete(n);
-   b.classList.remove("selected");
-  }else{
-   selected.add(n);
-   b.classList.add("selected");
-  }
-  update();
- };
- grid.appendChild(b);
-}
-save.onclick=()=>{
- saved=[...new Set([...saved,...selected])].sort((a,b)=>a-b);
- localStorage.setItem("dailyPoolDemoCards",JSON.stringify(saved));
- selected.clear();
- document.querySelectorAll(".card").forEach(b=>b.classList.remove("selected"));
- update();
- displaySaved();
- alert("Your demonstration selections have been saved.");
+purchaseForm.onsubmit=(event)=>{
+ event.preventDefault();
+ let registration=null;
+ try{registration=JSON.parse(localStorage.getItem("dailyPoolDemoRegistration")||"null")}catch(e){}
+ if(!registration?.name||!registration?.email){
+  purchaseStatus.textContent="Please register before buying demo cards.";
+  document.getElementById("register").scrollIntoView();
+  return;
+ }
+ const quantity=Number(document.getElementById("cardQuantity").value);
+ if(!Number.isInteger(quantity)||quantity<1||quantity>100){
+  purchaseStatus.textContent="Choose between 1 and 100 demo cards.";
+  return;
+ }
+ const sold=getSoldNumbers();
+ if(sold.length+quantity>TOTAL_CARDS){
+  purchaseStatus.textContent="Not enough cards remain in this pool.";
+  return;
+ }
+ let nextNumber=1;
+ if(sold.length) nextNumber=Math.max(...sold)+1;
+ const cards=[];
+ for(let offset=0;offset<quantity;offset++) cards.push(nextNumber+offset);
+ purchases.push({name:registration.name,email:registration.email,cards,time:new Date().toISOString()});
+ localStorage.setItem("dailyPoolDemoPurchases",JSON.stringify(purchases));
+ purchaseStatus.textContent=`Assigned cards ${cardLabel(cards[0])}${cards.length>1?` through ${cardLabel(cards[cards.length-1])}`:""}.`;
+ displayPurchases();
 };
 document.getElementById("clear").onclick=()=>{
- if(confirm("Clear your demonstration cards?")){
-  saved=[];
-  localStorage.removeItem("dailyPoolDemoCards");
-  displaySaved();
+ if(confirm("Clear your demo cards and purchases?")){
+  purchases=[];
+  localStorage.removeItem("dailyPoolDemoPurchases");
+  displayPurchases();
+  document.getElementById("winnerStatus").textContent="";
  }
 };
-displaySaved();
-update();
+const registrationForm=document.getElementById("registrationForm");
+const registrationStatus=document.getElementById("registrationStatus");
+try{
+ const registration=JSON.parse(localStorage.getItem("dailyPoolDemoRegistration")||"null");
+ if(registration){
+  document.getElementById("registerName").value=registration.name||"";
+  document.getElementById("registerEmail").value=registration.email||"";
+  registrationStatus.textContent="Demo registration saved.";
+ }
+}catch(e){}
+registrationForm.onsubmit=(event)=>{
+ event.preventDefault();
+ const registration={
+  name:document.getElementById("registerName").value.trim(),
+  email:document.getElementById("registerEmail").value.trim()
+ };
+ localStorage.setItem("dailyPoolDemoRegistration",JSON.stringify(registration));
+ registrationStatus.textContent="Registration saved for this browser.";
+};
+document.getElementById("runDraw").onclick=()=>{
+ const sold=getSoldNumbers();
+ if(!sold.length){
+  document.getElementById("winnerStatus").textContent="No purchased cards are available for a draw.";
+  return;
+ }
+ const winningCard=sold[Math.floor(Math.random()*sold.length)];
+ const winner=purchases.find(purchase=>purchase.cards.includes(winningCard));
+ document.getElementById("winnerStatus").textContent=`Winning card: ${cardLabel(winningCard)} — Winner: ${winner.name}`;
+};
+displayPurchases();
 </script>
 </body>
 </html>
