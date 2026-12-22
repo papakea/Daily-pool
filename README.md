@@ -1,4 +1,4 @@
-# Daily-pool
+
 <!DOCTYPE html>
 <html lang="en">
 <head>
@@ -137,3 +137,4 @@ update();
 </script>
 </body>
 </html>
+
