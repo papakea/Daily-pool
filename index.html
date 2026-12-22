@@ -37,7 +37,7 @@ p{color:#ccc;line-height:1.5}
 .card.selected{background:#d6a63a;color:#111;border-color:#f5d47b}
 .pager{display:flex;align-items:center;justify-content:center;gap:10px;margin-top:18px;flex-wrap:wrap}
 .pager input{width:90px;padding:9px;border:1px solid #555;border-radius:6px;background:#111;color:#fff}
-.registration-form{display:grid;grid-template-columns:1fr 1fr auto;gap:10px;align-items:end}
+.registration-form{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) auto;gap:10px;align-items:end}
 .field{display:flex;flex-direction:column;gap:6px}
 .field label{color:#ddd;font-size:13px}
 .field input{padding:12px;border:1px solid #555;border-radius:7px;background:#111;color:#fff;width:100%}
@@ -52,6 +52,9 @@ p{color:#ccc;line-height:1.5}
 .deposit-notice{padding:12px;border-left:3px solid #d6a63a;background:#181818}
 .share-link{display:flex;gap:10px;align-items:center;max-width:620px}
 .share-link input{flex:1;min-width:0;padding:12px;border:1px solid #555;border-radius:7px;background:#111;color:#fff}
+.winner-ticker{overflow:hidden;white-space:nowrap;padding:12px;border:1px solid #555;border-radius:8px;background:#111}
+.winner-ticker-track{display:inline-block;min-width:max-content;animation:winner-scroll 24s linear infinite}
+@keyframes winner-scroll{from{transform:translateX(100%)}to{transform:translateX(-100%)}}
 button.action{background:#d6a63a;color:#111;border:0;padding:13px 18px;border-radius:8px;font-weight:bold;cursor:pointer}
 button:disabled{opacity:.4;cursor:not-allowed}
 .small{font-size:12px;color:#999}
@@ -60,6 +63,7 @@ footer{text-align:center;padding:30px;color:#888;font-size:12px}
 @media(max-width:480px){header{padding:14px}.cards{grid-template-columns:repeat(5,1fr)}.logo{font-size:19px}.header-actions{gap:6px}.wallet-summary{padding:9px 10px}.menu-toggle{padding:10px}}
 @media(max-width:600px){.registration-form{grid-template-columns:1fr}.registration-form button{width:100%}}
 @media(max-width:480px){.share-link{align-items:stretch;flex-direction:column}.share-link button{width:100%}}
+@media(prefers-reduced-motion:reduce){.winner-ticker-track{animation:none;white-space:normal}}
 </style>
 </head>
 <body>
@@ -164,6 +168,10 @@ footer{text-align:center;padding:30px;color:#888;font-size:12px}
   <p class="small">Registration grants a simulated demo credit only; it is not real money.</p>
   <form class="registration-form" id="registrationForm">
    <div class="field">
+    <label for="registerUsername">Username</label>
+    <input id="registerUsername" name="username" autocomplete="nickname" minlength="3" maxlength="20" required>
+   </div>
+   <div class="field">
     <label for="registerName">Name</label>
     <input id="registerName" name="name" autocomplete="name" required>
    </div>
@@ -197,6 +205,11 @@ footer{text-align:center;padding:30px;color:#888;font-size:12px}
   <p>Draw schedule: Every day at 12:00 PM SAST.</p>
   <p class="small">No actual draw is conducted by this demonstration website.</p>
  </section>
+ <section class="panel" id="recentWinners">
+  <h2>Recent demo winners</h2>
+  <div class="winner-ticker" id="winnerTicker" aria-live="polite">No demo winners yet.</div>
+  <p class="small">Winner history is stored only in this browser and is not a record of real prizes.</p>
+ </section>
 </main>
 <footer>
  DAILY POOL © 2026<br>
@@ -209,6 +222,7 @@ const availableCards=document.getElementById("availableCards");
 const poolAmount=document.getElementById("poolAmount");
 const playerCount=document.getElementById("playerCount");
 const oddsList=document.getElementById("oddsList");
+const winnerTicker=document.getElementById("winnerTicker");
 const purchaseStatus=document.getElementById("purchaseStatus");
 const purchaseForm=document.getElementById("purchaseForm");
 const seedDemoPlayersButton=document.getElementById("seedDemoPlayers");
@@ -266,17 +280,22 @@ document.addEventListener("keydown",(event)=>{
  }
 });
 let purchases=[];
+let demoWinners=[];
 try{
  purchases=JSON.parse(localStorage.getItem("dailyPoolDemoPurchases")||"[]");
  if(!Array.isArray(purchases)) purchases=[];
 }catch(e){purchases=[]}
+try{
+ demoWinners=JSON.parse(localStorage.getItem("dailyPoolDemoWinners")||"[]");
+ if(!Array.isArray(demoWinners)) demoWinners=[];
+}catch(e){demoWinners=[]}
 function cardLabel(n){return String(n)}
 function getSoldNumbers(){return purchases.flatMap(purchase=>purchase.cards)}
 function renderOdds(totalCards){
  const players=new Map();
  for(const purchase of purchases){
   const email=purchase.email.trim().toLowerCase();
-  const player=players.get(email)||{name:purchase.name,email,cards:0};
+  const player=players.get(email)||{username:purchase.username||purchase.name||"Player",email,cards:0};
   player.cards+=purchase.cards.length;
   players.set(email,player);
  }
@@ -290,7 +309,7 @@ function renderOdds(totalCards){
  for(const player of players.values()){
   const item=document.createElement("li");
   const chance=player.cards/totalCards*100;
-  item.textContent=`${player.name}: ${player.cards} card${player.cards===1?"":"s"} — ${chance.toFixed(2)}% chance`;
+  item.textContent=`${player.username}: ${player.cards} card${player.cards===1?"":"s"} — ${chance.toFixed(2)}% chance`;
   oddsList.appendChild(item);
  }
 }
@@ -302,12 +321,23 @@ function displayPurchases(){
  owned.textContent=sold.length?sold.map(cardLabel).join(" • "):"No cards saved yet.";
  renderOdds(sold.length);
 }
+function displayDemoWinners(){
+ winnerTicker.replaceChildren();
+ if(!demoWinners.length){
+  winnerTicker.textContent="No demo winners yet.";
+  return;
+ }
+ const track=document.createElement("span");
+ track.className="winner-ticker-track";
+ track.textContent=demoWinners.map(winner=>`${winner.username} won R${Number(winner.prizeAmount).toFixed(2)} with card ${cardLabel(winner.winningCard)}`).join("  •  ");
+ winnerTicker.appendChild(track);
+}
 purchaseForm.onsubmit=(event)=>{
  event.preventDefault();
  let registration=null;
  try{registration=JSON.parse(localStorage.getItem("dailyPoolDemoRegistration")||"null")}catch(e){}
- if(!registration?.name||!registration?.email){
-  purchaseStatus.textContent="Please register before buying demo cards.";
+ if(!registration?.username||!registration?.name||!registration?.email){
+  purchaseStatus.textContent="Create a username and register before buying demo cards.";
   document.getElementById("register").scrollIntoView();
   return;
  }
@@ -325,7 +355,7 @@ purchaseForm.onsubmit=(event)=>{
  if(sold.length) nextNumber=Math.max(...sold)+1;
  const cards=[];
  for(let offset=0;offset<quantity;offset++) cards.push(nextNumber+offset);
- purchases.push({name:registration.name,email:registration.email.trim().toLowerCase(),cards,time:new Date().toISOString()});
+ purchases.push({username:registration.username,name:registration.name,email:registration.email.trim().toLowerCase(),cards,time:new Date().toISOString()});
  localStorage.setItem("dailyPoolDemoPurchases",JSON.stringify(purchases));
  purchaseStatus.textContent=`Assigned cards ${cardLabel(cards[0])}${cards.length>1?` through ${cardLabel(cards[cards.length-1])}`:""}.`;
  displayPurchases();
@@ -333,11 +363,14 @@ purchaseForm.onsubmit=(event)=>{
 document.getElementById("clear").onclick=()=>{
  if(confirm("Clear your demo cards and purchases?")){
   purchases=[];
+  demoWinners=[];
   localStorage.removeItem("dailyPoolDemoPurchases");
+  localStorage.removeItem("dailyPoolDemoWinners");
   localStorage.removeItem("dailyPoolDemoPlayersSeeded");
   seedDemoPlayersButton.disabled=false;
   demoPlayersStatus.textContent="Each test player gets a random 1–5 cards.";
   displayPurchases();
+  displayDemoWinners();
   document.getElementById("winnerStatus").textContent="";
  }
 };
@@ -358,6 +391,7 @@ seedDemoPlayersButton.onclick=()=>{
   }
   const cards=Array.from({length:quantity},(_,index)=>nextNumber+index);
   added.push({
+   username:`demo_player_${String(playerNumber).padStart(2,"0")}`,
    name:`Demo Player ${String(playerNumber).padStart(2,"0")}`,
    email:`demo.player.${String(playerNumber).padStart(2,"0")}@example.test`,
    cards,
@@ -384,6 +418,7 @@ function updateWalletBalance(){
 try{
  const registration=JSON.parse(localStorage.getItem("dailyPoolDemoRegistration")||"null");
  if(registration){
+  document.getElementById("registerUsername").value=registration.username||"";
   document.getElementById("registerName").value=registration.name||"";
   document.getElementById("registerEmail").value=registration.email||"";
   registrationStatus.textContent="Demo registration saved.";
@@ -391,7 +426,14 @@ try{
 }catch(e){}
 registrationForm.onsubmit=(event)=>{
  event.preventDefault();
+ const username=document.getElementById("registerUsername").value.trim();
+ if(username.length<3){
+  registrationStatus.textContent="Username must be at least 3 characters.";
+  document.getElementById("registerUsername").focus();
+  return;
+ }
  const registration={
+  username,
   name:document.getElementById("registerName").value.trim(),
   email:document.getElementById("registerEmail").value.trim()
  };
@@ -414,10 +456,16 @@ document.getElementById("runDraw").onclick=()=>{
  }
  const winningCard=sold[Math.floor(Math.random()*sold.length)];
  const winner=purchases.find(purchase=>purchase.cards.includes(winningCard));
+ const username=winner.username||winner.name||"Player";
  const prizeAmount=sold.length*DEMO_POOL_PER_CARD;
- document.getElementById("winnerStatus").textContent=`Winning card: ${cardLabel(winningCard)} — Winner: ${winner.name} — Demo pool prize: R${prizeAmount.toFixed(2)}`;
+ demoWinners.unshift({username,winningCard,prizeAmount,time:new Date().toISOString()});
+ demoWinners=demoWinners.slice(0,20);
+ localStorage.setItem("dailyPoolDemoWinners",JSON.stringify(demoWinners));
+ displayDemoWinners();
+ document.getElementById("winnerStatus").textContent=`Winning card: ${cardLabel(winningCard)} — Winner: ${username} — Demo pool prize: R${prizeAmount.toFixed(2)}`;
 };
 displayPurchases();
+displayDemoWinners();
 updateWalletBalance();
 if(localStorage.getItem("dailyPoolDemoPlayersSeeded")==="true"){
  seedDemoPlayersButton.disabled=true;
