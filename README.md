@@ -8,9 +8,13 @@
 <style>
 *{box-sizing:border-box}
 body{margin:0;background:#101010;color:#fff;font-family:Arial,sans-serif}
-header{background:#080808;padding:18px;border-bottom:2px solid #d6a63a;display:flex;justify-content:space-between;align-items:center}
+header{background:#080808;padding:18px;border-bottom:2px solid #d6a63a;display:flex;justify-content:space-between;align-items:center;position:relative;z-index:5}
 .logo{color:#e6bd5b;font-size:24px;font-weight:bold}
-nav a{color:white;text-decoration:none;margin-left:12px;font-size:13px}
+.menu-toggle{background:#d6a63a;color:#111;border:0;padding:10px 14px;border-radius:7px;font-weight:bold;cursor:pointer}
+nav{position:absolute;top:100%;right:18px;min-width:190px;padding:8px;background:#080808;border:1px solid #d6a63a;border-radius:0 0 9px 9px;box-shadow:0 8px 18px #0008}
+nav[hidden]{display:none}
+nav a{display:block;color:white;text-decoration:none;padding:10px 12px;font-size:14px;border-radius:5px}
+nav a:hover,nav a:focus{background:#211c13;color:#e6bd5b}
 main{max-width:850px;margin:auto;padding:20px}
 .hero{text-align:center;padding:35px 15px;background:#211c13;border-radius:15px}
 h1{color:#f0c765}
@@ -40,7 +44,7 @@ button:disabled{opacity:.4;cursor:not-allowed}
 .small{font-size:12px;color:#999}
 .gold{color:#e6bd5b}
 footer{text-align:center;padding:30px;color:#888;font-size:12px}
-@media(max-width:480px){.cards{grid-template-columns:repeat(5,1fr)}nav a{margin-left:7px;font-size:11px}.logo{font-size:19px}}
+@media(max-width:480px){.cards{grid-template-columns:repeat(5,1fr)}.logo{font-size:19px}}
 @media(max-width:600px){.registration-form{grid-template-columns:1fr}.registration-form button{width:100%}}
 </style>
 </head>
@@ -48,13 +52,16 @@ footer{text-align:center;padding:30px;color:#888;font-size:12px}
 
 <header>
  <div class="logo">♛ DAILY POOL</div>
- <nav>
+ <button class="menu-toggle" id="menuToggle" type="button" aria-expanded="false" aria-controls="siteMenu">☰ Menu</button>
+ <nav id="siteMenu" aria-label="Main menu" hidden>
   <a href="#home">Home</a>
   <a href="#deposit">Deposit</a>
   <a href="#wallet">Wallet</a>
   <a href="#withdraw">Withdraw</a>
   <a href="#cards">Cards</a>
+  <a href="#register">Register</a>
   <a href="#mycards">My Cards</a>
+  <a href="#draw">Daily Draw</a>
  </nav>
 </header>
 
@@ -170,6 +177,23 @@ const purchaseForm=document.getElementById("purchaseForm");
 const seedDemoPlayersButton=document.getElementById("seedDemoPlayers");
 const demoPlayersStatus=document.getElementById("demoPlayersStatus");
 const DEMO_POOL_PER_CARD=2;
+const menuToggle=document.getElementById("menuToggle");
+const siteMenu=document.getElementById("siteMenu");
+function closeMenu(){
+ siteMenu.hidden=true;
+ menuToggle.setAttribute("aria-expanded","false");
+}
+menuToggle.onclick=()=>{
+ const isOpen=menuToggle.getAttribute("aria-expanded")==="true";
+ siteMenu.hidden=isOpen;
+ menuToggle.setAttribute("aria-expanded",String(!isOpen));
+};
+siteMenu.onclick=(event)=>{
+ if(event.target.closest("a")) closeMenu();
+};
+document.addEventListener("keydown",(event)=>{
+ if(event.key==="Escape") closeMenu();
+});
 let purchases=[];
 try{
  purchases=JSON.parse(localStorage.getItem("dailyPoolDemoPurchases")||"[]");
