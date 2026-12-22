@@ -32,6 +32,9 @@ p{color:#ccc;line-height:1.5}
 .pool-stat{display:flex;gap:20px;flex-wrap:wrap}
 .pool-stat strong{color:#e6bd5b}
 .winner-status{font-size:18px;color:#e6bd5b}
+.payment-methods{display:flex;gap:8px;flex-wrap:wrap;margin:14px 0}
+.payment-method{padding:8px 12px;border:1px solid #555;border-radius:20px;background:#303030;color:#ddd;font-size:13px}
+.deposit-notice{padding:12px;border-left:3px solid #d6a63a;background:#181818}
 button.action{background:#d6a63a;color:#111;border:0;padding:13px 18px;border-radius:8px;font-weight:bold;cursor:pointer}
 button:disabled{opacity:.4;cursor:not-allowed}
 .small{font-size:12px;color:#999}
@@ -47,6 +50,7 @@ footer{text-align:center;padding:30px;color:#888;font-size:12px}
  <div class="logo">♛ DAILY POOL</div>
  <nav>
   <a href="#home">Home</a>
+  <a href="#deposit">Deposit</a>
   <a href="#cards">Cards</a>
   <a href="#mycards">My Cards</a>
  </nav>
@@ -61,6 +65,19 @@ footer{text-align:center;padding:30px;color:#888;font-size:12px}
   <p>South African time (SAST)</p>
   <p class="small">DEMONSTRATION ONLY — no paid entries or actual prizes.</p>
  </div>
+ <section class="panel" id="deposit">
+  <h2>Deposit funds</h2>
+  <p>Minimum deposit: <strong class="gold">R10</strong></p>
+  <p>Payment methods planned:</p>
+  <div class="payment-methods" aria-label="Planned payment methods">
+   <span class="payment-method">Capitec Pay</span>
+   <span class="payment-method">Blue Voucher</span>
+   <span class="payment-method">1Voucher</span>
+   <span class="payment-method">EFT</span>
+  </div>
+  <p class="deposit-notice">Deposits are not enabled yet. No payments are accepted and no wallet balance is issued on this demo site.</p>
+  <button class="action" type="button" disabled>Deposits coming soon</button>
+ </section>
 
  <section class="panel" id="cards">
   <h2>Choose your virtual cards</h2>
@@ -81,6 +98,8 @@ footer{text-align:center;padding:30px;color:#888;font-size:12px}
 
  <section class="panel" id="register">
   <h2>Register for the demo</h2>
+  <p><strong class="gold">R10 welcome credit</strong> planned for first-time registrations, once the secure account and payment system is active.</p>
+  <p class="small">No credit is granted by this demo registration form.</p>
   <form class="registration-form" id="registrationForm">
    <div class="field">
     <label for="registerName">Name</label>
