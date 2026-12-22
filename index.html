@@ -50,6 +50,7 @@ footer{text-align:center;padding:30px;color:#888;font-size:12px}
  <nav>
   <a href="#home">Home</a>
   <a href="#deposit">Deposit</a>
+  <a href="#wallet">Wallet</a>
   <a href="#cards">Cards</a>
   <a href="#mycards">My Cards</a>
  </nav>
@@ -73,16 +74,23 @@ footer{text-align:center;padding:30px;color:#888;font-size:12px}
    <span class="payment-method">1Voucher</span>
    <span class="payment-method">EFT</span>
   </div>
-  <p class="deposit-notice">Deposits are not enabled yet. No payments are accepted and no wallet balance is issued on this demo site.</p>
+  <p class="deposit-notice">Deposits are not enabled yet. No payments are accepted and no real-money balance is issued.</p>
   <button class="action" type="button" disabled>Deposits coming soon</button>
+ </section>
+ <section class="panel" id="wallet">
+  <h2>Demo wallet</h2>
+  <p>Balance: <strong class="gold" id="walletBalance">R0.00</strong></p>
+  <p class="small">Register to receive a one-time R10 demo credit. This simulated balance has no cash value and cannot be withdrawn. It is stored only in this browser; clearing browser data may reset it.</p>
  </section>
  <section class="panel" id="cards">
   <h2>Choose your virtual cards</h2>
   <p>Cards are assigned in sequence to registered buyers.</p>
   <div class="pool-stat">
-   <p>Pool size: <strong>1,000,000</strong></p>
+   <p>Demo pool: <strong id="poolAmount">R0.00</strong></p>
+   <p>Players entered: <strong id="playerCount">0</strong></p>
    <p>Available cards: <strong id="availableCards">1,000,000</strong></p>
   </div>
+  <p class="small">Each demo card adds R2.00 to this simulated pool. Figures are stored in this browser only and are not shared across visitors or real money.</p>
   <form class="purchase-form" id="purchaseForm">
    <div class="field">
     <label for="cardQuantity">Number of demo cards</label>
@@ -94,8 +102,8 @@ footer{text-align:center;padding:30px;color:#888;font-size:12px}
  </section>
  <section class="panel" id="register">
   <h2>Register for the demo</h2>
-  <p><strong class="gold">R10 welcome credit</strong> planned for first-time registrations, once the secure account and payment system is active.</p>
-  <p class="small">No credit is granted by this demo registration form.</p>
+  <p><strong class="gold">R10 demo welcome credit</strong> is added to your demo wallet after registration. Real-money credit is not enabled.</p>
+  <p class="small">Registration grants a simulated demo credit only; it is not real money.</p>
   <form class="registration-form" id="registrationForm">
    <div class="field">
     <label for="registerName">Name</label>
@@ -135,8 +143,11 @@ footer{text-align:center;padding:30px;color:#888;font-size:12px}
 const TOTAL_CARDS=1000000;
 const owned=document.getElementById("owned");
 const availableCards=document.getElementById("availableCards");
+const poolAmount=document.getElementById("poolAmount");
+const playerCount=document.getElementById("playerCount");
 const purchaseStatus=document.getElementById("purchaseStatus");
 const purchaseForm=document.getElementById("purchaseForm");
+const DEMO_POOL_PER_CARD=2;
 let purchases=[];
 try{
  purchases=JSON.parse(localStorage.getItem("dailyPoolDemoPurchases")||"[]");
@@ -147,6 +158,8 @@ function getSoldNumbers(){return purchases.flatMap(purchase=>purchase.cards)}
 function displayPurchases(){
  const sold=getSoldNumbers();
  availableCards.textContent=(TOTAL_CARDS-sold.length).toLocaleString();
+ poolAmount.textContent=`R${(sold.length*DEMO_POOL_PER_CARD).toFixed(2)}`;
+ playerCount.textContent=new Set(purchases.map(purchase=>purchase.email.trim().toLowerCase())).size;
  owned.textContent=sold.length?sold.map(cardLabel).join(" • "):"No cards saved yet.";
 }
 purchaseForm.onsubmit=(event)=>{
@@ -172,7 +185,7 @@ purchaseForm.onsubmit=(event)=>{
  if(sold.length) nextNumber=Math.max(...sold)+1;
  const cards=[];
  for(let offset=0;offset<quantity;offset++) cards.push(nextNumber+offset);
- purchases.push({name:registration.name,email:registration.email,cards,time:new Date().toISOString()});
+ purchases.push({name:registration.name,email:registration.email.trim().toLowerCase(),cards,time:new Date().toISOString()});
  localStorage.setItem("dailyPoolDemoPurchases",JSON.stringify(purchases));
  purchaseStatus.textContent=`Assigned cards ${cardLabel(cards[0])}${cards.length>1?` through ${cardLabel(cards[cards.length-1])}`:""}.`;
  displayPurchases();
@@ -187,6 +200,11 @@ document.getElementById("clear").onclick=()=>{
 };
 const registrationForm=document.getElementById("registrationForm");
 const registrationStatus=document.getElementById("registrationStatus");
+const walletBalance=document.getElementById("walletBalance");
+function updateWalletBalance(){
+ const balance=Number(localStorage.getItem("dailyPoolDemoBalance")||"0");
+ walletBalance.textContent=`R${(Number.isFinite(balance)?balance:0).toFixed(2)}`;
+}
 try{
  const registration=JSON.parse(localStorage.getItem("dailyPoolDemoRegistration")||"null");
  if(registration){
@@ -202,7 +220,15 @@ registrationForm.onsubmit=(event)=>{
   email:document.getElementById("registerEmail").value.trim()
  };
  localStorage.setItem("dailyPoolDemoRegistration",JSON.stringify(registration));
- registrationStatus.textContent="Registration saved for this browser.";
+ if(localStorage.getItem("dailyPoolDemoWelcomeCredit")!=="granted"){
+  const balance=Number(localStorage.getItem("dailyPoolDemoBalance")||"0");
+  localStorage.setItem("dailyPoolDemoBalance",String((Number.isFinite(balance)?balance:0)+10));
+  localStorage.setItem("dailyPoolDemoWelcomeCredit","granted");
+  registrationStatus.textContent="Demo registration saved. R10.00 demo credit added to your wallet.";
+ }else{
+  registrationStatus.textContent="Demo registration saved. Your one-time demo credit was already granted in this browser.";
+ }
+ updateWalletBalance();
 };
 document.getElementById("runDraw").onclick=()=>{
  const sold=getSoldNumbers();
@@ -215,6 +241,7 @@ document.getElementById("runDraw").onclick=()=>{
  document.getElementById("winnerStatus").textContent=`Winning card: ${cardLabel(winningCard)} — Winner: ${winner.name}`;
 };
 displayPurchases();
+updateWalletBalance();
 </script>
 </body>
 </html>
