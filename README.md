@@ -18,10 +18,13 @@ header{background:#080808;padding:18px;border-bottom:2px solid #d6a63a;display:f
 .wallet-actions[hidden]{display:none}
 .wallet-actions a{display:block;color:white;text-decoration:none;padding:10px 12px;border-radius:5px}
 .wallet-actions a:hover,.wallet-actions a:focus{background:#211c13;color:#e6bd5b}
-nav{position:absolute;top:100%;right:18px;min-width:190px;padding:8px;background:#080808;border:1px solid #d6a63a;border-radius:0 0 9px 9px;box-shadow:0 8px 18px #0008}
+nav{position:absolute;top:100%;right:18px;min-width:190px;max-height:80vh;overflow-y:auto;padding:8px;background:#080808;border:1px solid #d6a63a;border-radius:0 0 9px 9px;box-shadow:0 8px 18px #0008}
 nav[hidden]{display:none}
 nav a{display:block;color:white;text-decoration:none;padding:10px 12px;font-size:14px;border-radius:5px}
 nav a:hover,nav a:focus{background:#211c13;color:#e6bd5b}
+.menu-winners{border-top:1px solid #444;margin-top:8px;padding:10px 8px 4px;color:#e6bd5b;font-size:13px}
+.menu-winners ul{max-height:180px;overflow-y:auto;list-style:none;padding:0;margin:6px 0 0}
+.menu-winners li{padding:5px 0;color:#ccc;font-size:12px}
 main{max-width:850px;margin:auto;padding:20px}
 .hero{text-align:center;padding:35px 15px;background:#211c13;border-radius:15px}
 .hero-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:520px;margin:20px auto}
@@ -92,6 +95,11 @@ footer{text-align:center;padding:30px;color:#888;font-size:12px}
   <a href="#register">Register</a>
   <a href="#mycards">My Cards</a>
   <a href="#draw">Daily Draw</a>
+  <a href="#recentWinners">Previous Winners</a>
+  <div class="menu-winners">
+   <strong>Recent winners</strong>
+   <ul id="menuWinnerList"><li>No previous demo winners.</li></ul>
+  </div>
  </nav>
 </header>
 
@@ -214,6 +222,8 @@ footer{text-align:center;padding:30px;color:#888;font-size:12px}
  <section class="panel" id="recentWinners">
   <h2>Recent demo winners</h2>
   <div class="winner-ticker" id="winnerTicker" aria-live="polite">No demo winners yet.</div>
+  <h3>Winner history</h3>
+  <ul id="winnerHistoryList"><li>No previous demo winners.</li></ul>
   <p class="small">Winner history is stored only in this browser and is not a record of real prizes.</p>
  </section>
 </main>
@@ -231,6 +241,8 @@ const poolAmount=document.getElementById("poolAmount");
 const playerCount=document.getElementById("playerCount");
 const oddsList=document.getElementById("oddsList");
 const winnerTicker=document.getElementById("winnerTicker");
+const menuWinnerList=document.getElementById("menuWinnerList");
+const winnerHistoryList=document.getElementById("winnerHistoryList");
 const purchaseStatus=document.getElementById("purchaseStatus");
 const purchaseForm=document.getElementById("purchaseForm");
 const seedDemoPlayersButton=document.getElementById("seedDemoPlayers");
@@ -333,12 +345,34 @@ function displayDemoWinners(){
  winnerTicker.replaceChildren();
  if(!demoWinners.length){
   winnerTicker.textContent="No demo winners yet.";
+ }else{
+  const track=document.createElement("span");
+  track.className="winner-ticker-track";
+  track.textContent=demoWinners.map(winner=>`${winner.username} won R${Number(winner.prizeAmount).toFixed(2)} with card ${cardLabel(winner.winningCard)} on ${formatWinnerDate(winner.time)}`).join("  •  ");
+  winnerTicker.appendChild(track);
+ }
+ renderWinnerList(menuWinnerList,demoWinners,5);
+ renderWinnerList(winnerHistoryList,demoWinners,20);
+}
+function formatWinnerDate(timestamp){
+ const date=new Date(timestamp);
+ if(Number.isNaN(date.getTime())) return "Date unavailable";
+ return new Intl.DateTimeFormat("en-ZA",{day:"numeric",month:"short",year:"numeric",timeZone:"Africa/Johannesburg"}).format(date);
+}
+function renderWinnerList(list,winners,limit){
+ list.replaceChildren();
+ const recent=winners.slice(0,limit);
+ if(!recent.length){
+  const item=document.createElement("li");
+  item.textContent="No previous demo winners.";
+  list.appendChild(item);
   return;
  }
- const track=document.createElement("span");
- track.className="winner-ticker-track";
- track.textContent=demoWinners.map(winner=>`${winner.username} won R${Number(winner.prizeAmount).toFixed(2)} with card ${cardLabel(winner.winningCard)}`).join("  •  ");
- winnerTicker.appendChild(track);
+ for(const winner of recent){
+  const item=document.createElement("li");
+  item.textContent=`${winner.username||"Player"} — R${Number(winner.prizeAmount).toFixed(2)} — ${formatWinnerDate(winner.time)}`;
+  list.appendChild(item);
+ }
 }
 purchaseForm.onsubmit=(event)=>{
  event.preventDefault();
