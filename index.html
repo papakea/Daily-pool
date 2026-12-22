@@ -167,7 +167,7 @@ try{
  purchases=JSON.parse(localStorage.getItem("dailyPoolDemoPurchases")||"[]");
  if(!Array.isArray(purchases)) purchases=[];
 }catch(e){purchases=[]}
-function cardLabel(n){return String(n).padStart(7,"0")}
+function cardLabel(n){return String(n)}
 function getSoldNumbers(){return purchases.flatMap(purchase=>purchase.cards)}
 function renderOdds(totalCards){
  const players=new Map();
