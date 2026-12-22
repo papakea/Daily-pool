@@ -24,6 +24,10 @@ nav a{display:block;color:white;text-decoration:none;padding:10px 12px;font-size
 nav a:hover,nav a:focus{background:#211c13;color:#e6bd5b}
 main{max-width:850px;margin:auto;padding:20px}
 .hero{text-align:center;padding:35px 15px;background:#211c13;border-radius:15px}
+.hero-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;max-width:520px;margin:20px auto}
+.hero-stat{display:flex;flex-direction:column;gap:6px;padding:14px;background:#121212;border:1px solid #d6a63a;border-radius:10px}
+.hero-stat-label{color:#ccc;font-size:13px}
+.hero-stat-value{color:#e6bd5b;font-size:26px}
 h1{color:#f0c765}
 h2{color:#e6bd5b}
 p{color:#ccc;line-height:1.5}
@@ -94,6 +98,17 @@ footer{text-align:center;padding:30px;color:#888;font-size:12px}
   <p>Welcome to Daily Pool.</p>
   <h2>12:00 PM DAILY DRAW</h2>
   <p>South African time (SAST)</p>
+  <div class="hero-stats" aria-label="Current demo pool">
+   <div class="hero-stat">
+    <span class="hero-stat-label">Demo pool</span>
+    <strong class="hero-stat-value" id="poolAmount">R0.00</strong>
+   </div>
+   <div class="hero-stat">
+    <span class="hero-stat-label">Players entered</span>
+    <strong class="hero-stat-value" id="playerCount">0</strong>
+   </div>
+  </div>
+  <p class="small">Each demo card is one entry. More cards give more chances in the simulated draw. These figures are stored in this browser only—not a shared pool or real money.</p>
   <p class="small">DEMONSTRATION ONLY — no paid entries or actual prizes.</p>
  </div>
  <section class="panel" id="deposit">
@@ -135,11 +150,7 @@ footer{text-align:center;padding:30px;color:#888;font-size:12px}
  <section class="panel" id="cards">
   <h2>Choose your virtual cards</h2>
   <p>Cards are assigned in sequence to registered buyers.</p>
-  <div class="pool-stat">
-   <p>Demo pool: <strong id="poolAmount">R0.00</strong></p>
-   <p>Players entered: <strong id="playerCount">0</strong></p>
-   <p>Available cards: <strong id="availableCards">1,000,000</strong></p>
-  </div>
+  <p>Available cards: <strong id="availableCards">1,000,000</strong></p>
   <p class="small">Each demo card adds R2.00 to this simulated pool. Figures are stored in this browser only and are not shared across visitors or real money.</p>
   <form class="purchase-form" id="purchaseForm">
    <div class="field">
